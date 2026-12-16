@@ -1,6 +1,6 @@
 import { IBuyer, FormErrors } from '../../types/index';
 
-type TPayment = 'card' | 'cash' | '';
+export type TPayment = 'card' | 'cash' | '';
 
 export class BuyerModel {
   private payment: TPayment;
@@ -44,14 +44,6 @@ export class BuyerModel {
     }
   }
 
-  // сбрасывает данные (используется после успешного заказа)
-  clear(): void {
-    this.payment = '';
-    this.address = '';
-    this.email = '';
-    this.phone = '';
-  }
-
   // проверяет корректность данных и возвращает объект с ошибками;
   // пустой объект означает, что данные валидны
   validate(): FormErrors {    
@@ -76,4 +68,11 @@ export class BuyerModel {
     return errors;
   }
 
+  // сбрасывает данные (используется после успешного заказа)
+  clear(): void {
+    this.payment = '';
+    this.address = '';
+    this.email = '';
+    this.phone = '';
+  }
 }

@@ -1,3 +1,5 @@
+// import { cloneTemplate } from "../../utils/utils";
+
 export type ApiPostMethods = 'POST' | 'PUT' | 'DELETE';
 
 export interface IApi {
@@ -36,4 +38,9 @@ export interface IOrder extends IBuyer {
 export interface IOrderResult {
   id: string;
   total: number;
+}
+
+export interface IOrderForm {
+  payment: string;
+  address: string;
 }

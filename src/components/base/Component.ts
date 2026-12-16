@@ -8,6 +8,13 @@ export abstract class Component<T> {
 
     // Инструментарий для работы с DOM в дочерних компонентах
 
+    // Установить текстовое содержимое
+    protected setText(element: HTMLElement, value: unknown) {
+        if (element) {
+            element.textContent = String(value);
+        }
+    }
+
     // Установить изображение с альтернативным текстом
     protected setImage(element: HTMLImageElement, src: string, alt?: string) {
         if (element) {
@@ -21,6 +28,8 @@ export abstract class Component<T> {
     // Вернуть корневой DOM-элемент
     render(data?: Partial<T>): HTMLElement {
         Object.assign(this as object, data ?? {});
+        //в дата находятся все сеттеры data = { count: 5, title: 'Название' price: 250, }
+        //=> set count(value) {}; set title(value) {}; set price(value) {лишний}
         return this.container;
     }
 }

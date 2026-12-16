@@ -8,7 +8,9 @@ export class CartModel {
   }
 
   addProduct(product: IProduct): void {
-    this.items.push(product);
+    if (!this.hasProduct(product.id)) {
+      this.items.push(product);
+    }
   }
 
   //удаляет товар из корзины по идентификатору
@@ -40,5 +42,4 @@ export class CartModel {
   clear(): void {
     this.items = [];
   }
-
 }
