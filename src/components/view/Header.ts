@@ -2,7 +2,7 @@ import { Component } from '../base/Component';
 import { IActions } from '../../types/index';
 import { ensureElement } from '../../utils/utils';
 
-export class HeaderView extends Component<{}> {
+export class Header extends Component<{}> {
   protected _counter: HTMLElement;
   protected _button: HTMLElement;
 

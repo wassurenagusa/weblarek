@@ -1,7 +1,7 @@
 import { Component } from '../base/Component';
 import { ensureElement } from '../../utils/utils';
 
-export class CatalogView extends Component<HTMLElement[]> {
+export class Catalog extends Component<HTMLElement[]> {
   protected _list: HTMLElement;
 
   constructor(container: HTMLElement) {

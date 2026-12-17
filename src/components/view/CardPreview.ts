@@ -38,12 +38,15 @@ export class CardPreview extends Card implements IPreviewCard {
   set description(value: string) {
     this.setText(this._description, value);
   }
+  
   set buttonText(value: string) {
     this._button.textContent = value;
   }
+
   set buttonDisabled(value: boolean) {
     this._button.disabled = value;
   }
+  
   set image(value: string) {
     this._image.src = value;
   }
