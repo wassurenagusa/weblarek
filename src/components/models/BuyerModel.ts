@@ -1,6 +1,4 @@
-import { IBuyer, FormErrors } from '../../types/index';
-
-export type TPayment = 'card' | 'cash' | '';
+import { IBuyer, FormErrors, TPayment } from '../../types/index';
 
 export class BuyerModel {
   private payment: TPayment;

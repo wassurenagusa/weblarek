@@ -1,24 +1,31 @@
-import { Card, ICardActions } from './Card';
-import { IProduct } from '../../types/index';
+import { Card, ICard } from './Card';
 import { ensureElement } from '../../utils/utils';
-import { CDN_URL } from '../../utils/constants';
+import { categoryMap } from '../../utils/constants';
 
-export class CardCatalog extends Card {
+export interface ICatalogCard extends ICard {
+  category: string;
+  image: string;
+}
+
+export class CardCatalog extends Card implements ICatalogCard {
+  protected _category: HTMLElement | null;
   protected _image: HTMLImageElement;
 
-  constructor(container: HTMLElement, actions?: ICardActions) {
-    super(container, actions);
+  constructor(container: HTMLElement) {
+    super(container);
+    this._category = container.querySelector<HTMLElement>('.card__category');
     this._image = ensureElement<HTMLImageElement>('.card__image', container);
   }
 
-  set image(value: string) {
-    this._image.src = `${CDN_URL}${value}`;
+  set category(value: string) {
+    if (!this._category) return;
+    this.setText(this._category, value);
+    Object.values(categoryMap).forEach((mod) => this._category!.classList.remove(mod));
+    const mod = categoryMap[value];
+    if (mod) this._category!.classList.add(mod);
   }
 
-  render(product: IProduct): HTMLElement {
-    super.render(product);
-    this.category = product.category;
-    this.image = product.image;
-    return this.container;
+  set image(value: string) {
+    this._image.src = value;
   }
 }

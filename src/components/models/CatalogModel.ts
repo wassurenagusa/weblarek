@@ -21,7 +21,7 @@ export class CatalogModel {
       return this.items.find(item => item.id === id);
     }
 
-    setSelectedProduct(product: IProduct | null): void {
+    setSelectedProduct(product: IProduct): void {
       this.selectedProduct = product;
     }
 

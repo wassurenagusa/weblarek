@@ -1,24 +1,28 @@
 import { Component } from '../base/Component';
-import { CardBasket } from './CardBasket';
-import { IProduct } from '../../types/index';
-import { cloneTemplate, ensureElement } from '../../utils/utils';
+import { ensureElement } from '../../utils/utils';
+import { IActions } from '../../types/index';
 
-interface IBasketActions {
-  onRemove: (product: IProduct) => void;
-  onOrder: () => void;
+interface IBasket {
+  items: HTMLElement[];
+  total: number;
+  valid: boolean;
 }
 
-export class Basket extends Component<IProduct[]> {
+export class Basket extends Component<IBasket> {
   protected _list: HTMLElement;
   protected _price: HTMLElement;
   protected _button: HTMLButtonElement;
 
-  constructor(container: HTMLElement, protected actions: IBasketActions) {
+  constructor(container: HTMLElement, protected actions: IActions) {
     super(container);
     this._list = ensureElement<HTMLElement>('.basket__list', container);
     this._price = ensureElement<HTMLElement>('.basket__price', container);
     this._button = ensureElement<HTMLButtonElement>('.basket__button', container);
-    this._button.addEventListener('click', () => this.actions.onOrder());
+    this._button.addEventListener('click', () => this.actions.onClick());
+  }
+
+  set items(items: HTMLElement[]) {
+    this._list.replaceChildren(...items);
   }
 
   set total(value: number) {
@@ -27,22 +31,5 @@ export class Basket extends Component<IProduct[]> {
 
   set valid(value: boolean) {
     this._button.disabled = !value;
-  }
-
-  render(items: IProduct[]): HTMLElement {
-    this._list.innerHTML = '';
-    items.forEach((product, i) => {
-      const item = new CardBasket(cloneTemplate('#card-basket'), {
-        onClick: () => this.actions.onRemove(product),
-      });
-      const element = item.render(product);
-      item.index = i + 1;
-      this._list.append(element);
-    });
-    return this.container;
-  }
-
-  get root(): HTMLElement {
-    return this.container;
   }
 }

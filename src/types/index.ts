@@ -1,6 +1,5 @@
-// import { cloneTemplate } from "../../utils/utils";
-
 export type ApiPostMethods = 'POST' | 'PUT' | 'DELETE';
+export type TPayment = 'card' | 'cash' | '';
 
 export interface IApi {
   get<T extends object>(uri: string): Promise<T>;
@@ -17,7 +16,7 @@ export interface IProduct {
 }
 
 export interface IBuyer {
-  payment: 'card' | 'cash' | '';
+  payment: TPayment;
   address: string;
   email: string;
   phone: string;
@@ -43,4 +42,8 @@ export interface IOrderResult {
 export interface IOrderForm {
   payment: string;
   address: string;
+}
+
+export interface IActions {
+  onClick: (event?: MouseEvent) => void;
 }

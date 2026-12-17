@@ -35,10 +35,4 @@ export class Form<T> extends Component<T> {
   set errors(value: string) {
     this.setText(this._errors, value);
   }
-
-  clear() {
-    (this.container as HTMLFormElement).reset();
-    this.valid = false;
-    this.errors = '';
-  }
 }

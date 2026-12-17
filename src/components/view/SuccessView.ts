@@ -19,8 +19,4 @@ export class SuccessView extends Component<{}> {
   set total(value: number) {
     this._description.textContent = `Списано ${value} синапсов`;
   }
-
-  get root(): HTMLElement {
-    return this.container;
-  }
 }
