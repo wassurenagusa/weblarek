@@ -1,12 +1,14 @@
 import { IBuyer, FormErrors, TPayment } from '../../types/index';
 
+import { EventEmitter } from '../base/Events';
+
 export class BuyerModel {
   private payment: TPayment;
   private address: string;
   private email: string;
   private phone: string;
 
-  constructor () {
+  constructor (protected events: EventEmitter) {
     this.payment = '';
     this.address = '';
     this.email = '';
@@ -30,6 +32,8 @@ export class BuyerModel {
     if (data.phone !== undefined) {
       this.phone = data.phone;
     }
+
+    this.events.emit('buyer:changed');
   }
 
   // возвращает данные покупателя
@@ -72,5 +76,6 @@ export class BuyerModel {
     this.address = '';
     this.email = '';
     this.phone = '';
+    this.events.emit('buyer:changed');
   }
 }

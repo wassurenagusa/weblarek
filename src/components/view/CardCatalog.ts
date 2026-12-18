@@ -1,4 +1,5 @@
 import { Card, ICard } from './Card';
+import { IActions } from '../../types/index';
 import { ensureElement } from '../../utils/utils';
 import { categoryMap } from '../../utils/constants';
 
@@ -11,10 +12,11 @@ export class CardCatalog extends Card implements ICatalogCard {
   protected _category: HTMLElement | null;
   protected _image: HTMLImageElement;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, protected actions: IActions) {
     super(container);
     this._category = container.querySelector<HTMLElement>('.card__category');
     this._image = ensureElement<HTMLImageElement>('.card__image', container);
+    container.addEventListener('click', () => this.actions.onClick());
   }
 
   set category(value: string) {

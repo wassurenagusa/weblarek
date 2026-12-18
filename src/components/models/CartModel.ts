@@ -1,9 +1,10 @@
 import { IProduct } from '../../types/index';
+import { EventEmitter } from '../base/Events';
 
 export class CartModel {
   private items: IProduct[];
 
-  constructor () {
+  constructor (protected events: EventEmitter) {
     this.items = [];
   }
 
@@ -11,11 +12,13 @@ export class CartModel {
     if (!this.hasProduct(product.id)) {
       this.items.push(product);
     }
+    this.events.emit('cart:changed');
   }
 
   //удаляет товар из корзины по идентификатору
   removeProduct(id: string): void {
     this.items = this.items.filter(product => product.id !== id);
+    this.events.emit('cart:changed');
   }
 
   //возвращает список товаров в корзине
@@ -41,5 +44,6 @@ export class CartModel {
   // очищает корзину
   clear(): void {
     this.items = [];
+    this.events.emit('cart:changed');
   }
 }

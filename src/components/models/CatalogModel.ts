@@ -1,16 +1,18 @@
 import { IProduct } from '../../types/index';
+import { EventEmitter } from '../base/Events';
 
 export class CatalogModel {
     private items: IProduct[];
     private selectedProduct: IProduct | null;
 
-    constructor () {
+    constructor (protected events: EventEmitter) {
       this.items = [];
       this.selectedProduct = null;
     }
 
     setProducts(items: IProduct[]): void {
       this.items = items;
+      this.events.emit('catalog:changed');
     }
 
     getProducts(): IProduct[] {
@@ -23,6 +25,7 @@ export class CatalogModel {
 
     setSelectedProduct(product: IProduct): void {
       this.selectedProduct = product;
+      this.events.emit('card:selected', product);
     }
 
     getSelectedProduct(): IProduct | null {

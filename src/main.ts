@@ -3,190 +3,191 @@ import { Api } from './components/base/Api';
 import { EventEmitter } from './components/base/Events';
 import { CatalogModel } from './components/models/CatalogModel';
 import { CartModel } from './components/models/CartModel';
-import { BuyerModel, TPayment } from './components/models/BuyerModel';
+import { BuyerModel } from './components/models/BuyerModel';
 import { CommunicationLayer } from './components/models/CommunicationLayer';
-import { IProduct } from './types/index';
-import { API_URL } from './utils/constants';
-import { CardPreview } from './components/view/CardPreview';
+import { IBuyer, IProduct } from './types';
+import { API_URL, CDN_URL } from './utils/constants';
 import { CardCatalog } from './components/view/CardCatalog';
-import { ContactsView } from './components/view/ContactsView';
-import { SuccessView } from './components/view/SuccessView';
+import { CardPreview } from './components/view/CardPreview';
+import { CardBasket } from './components/view/CardBasket';
 import { Basket } from './components/view/Basket';
 import { OrderView } from './components/view/OrderView';
+import { ContactsView } from './components/view/ContactsView';
+import { SuccessView } from './components/view/SuccessView';
+import { Catalog } from './components/view/Catalog';
+import { Header } from './components/view/Header';
 import { Modal } from './components/view/Modal';
 import { cloneTemplate, ensureElement } from './utils/utils';
 
-//Событийная шина
+// Событийная шина
 const events = new EventEmitter();
 
-//Модели
-const catalog = new CatalogModel();
-const cart = new CartModel();
-const buyer = new BuyerModel();
-
-//Сеть
+// Сеть и модели
 const api = new Api(API_URL);
 const communicationLayer = new CommunicationLayer(api);
+const catalog = new CatalogModel(events);
+const cart = new CartModel(events);
+const buyer = new BuyerModel(events);
 
-//Вью
+// Вью
 const modal = new Modal(ensureElement('#modal-container'), events);
-const gallery = ensureElement<HTMLElement>('.gallery');
+const galleryView = new Catalog(ensureElement('.gallery'));
+const headerView = new Header(ensureElement('.header'), {
+  onClick: () => events.emit('basket:open'),
+});
+
 const cardTemplate = ensureElement<HTMLTemplateElement>('#card-catalog');
+const cardBasketTemplate = ensureElement<HTMLTemplateElement>('#card-basket');
 const previewTemplate = ensureElement<HTMLTemplateElement>('#card-preview');
-const basketCounter = ensureElement<HTMLElement>('.header__basket-counter');
 const basketTemplate = ensureElement<HTMLTemplateElement>('#basket');
-const basketButton = ensureElement<HTMLElement>('.header__basket');
 const orderTemplate = ensureElement<HTMLTemplateElement>('#order');
 const contactsTemplate = ensureElement<HTMLTemplateElement>('#contacts');
 const successTemplate = ensureElement<HTMLTemplateElement>('#success');
 
-const successView = new SuccessView(cloneTemplate(successTemplate), {
-  onClick: () => modal.close(),
-});
-
-function updateOrderView(): void {
-  const errors = buyer.validate();
-  orderView.valid = !errors.payment && !errors.address;
-
-  if (errors.payment && errors.address) {
-    orderView.errors = '';
-  } else {
-    orderView.errors = errors.payment ?? errors.address ?? '';
-  }
-}
-
-function updateContactsValidity(): void {
-  const errors = buyer.validate();
-  const digits = buyer.getData().phone.replace(/\D/g, '');
-  contactsView.valid = !errors.email && digits.length === 11;
-}
-
 const basketView = new Basket(cloneTemplate(basketTemplate), {
-  onRemove: (product) => {
-    cart.removeProduct(product.id);
-    events.emit('cart:changed');
-  },
-  onOrder: () => {
-    if (cart.getCount() === 0) return;
-    buyer.clear();
-    orderView.clear();
-    orderView.valid = false;
-    modal.content = orderView.root;
-    modal.open();
-  },
+  onClick: () => events.emit('basket:order'),
 });
 
 const orderView = new OrderView(cloneTemplate(orderTemplate), {
-  onInputChange: (_field, value) => {
-    buyer.setData({ address: value });
-    updateOrderView();
+  onInputChange: (field, value) => {
+    buyer.setData({ [field]: value } as Partial<IBuyer>);
   },
-  onSubmit: () => {
-    const errors = buyer.validate();
-    if (!errors.payment && !errors.address) {
-      modal.content = contactsView.root;
-      modal.open();
-    } else {
-      orderView.errors = errors.payment ?? errors.address ?? '';
-    }
-  },
-});
-
-orderView.paymentButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    buyer.setData({ payment: button.name as TPayment });
-    orderView.payment = button.name;
-    orderView.errors = '';
-    updateOrderView();
-  });
+  onSubmit: () => events.emit('order:submit'),
 });
 
 const contactsView = new ContactsView(cloneTemplate(contactsTemplate), {
   onInputChange: (field, value) => {
-    buyer.setData({ [field]: value });
-    updateContactsValidity();
+    buyer.setData({ [field]: value } as Partial<IBuyer>);
   },
-  onSubmit: () => {
-    const errors = buyer.validate();
-    const digits = buyer.getData().phone.replace(/\D/g, '');
-    if (!errors.email && digits.length === 11) {
-      communicationLayer.postOrder({
-        payment: buyer.getData().payment,
-        email: buyer.getData().email,
-        phone: digits,
-        address: buyer.getData().address,
-        total: cart.getTotal(),
-        items: cart.getProducts().map((product) => product.id),
-      })
-        .then(() => {
-          successView.total = cart.getTotal();
-          modal.content = successView.root;
-          modal.open();
-          cart.clear();
-          buyer.clear();
-          events.emit('cart:changed');
-        })
-        .catch((err) => {
-          console.error('Ошибка заказа:', err);
-          contactsView.errors = 'Не удалось оформить заказ, попробуйте ещё раз';
-        });
-    } else {
-      contactsView.errors = digits.length !== 11
-        ? 'Укажите телефон в формате +7 XXX XXX-XX-XX'
-        : (errors.email ?? '');
-    }
-  },
+  onSubmit: () => events.emit('contacts:submit'),
 });
 
-//Превью товара: один экземпляр на всё приложение
-const preview = new CardPreview(cloneTemplate(previewTemplate), {
-  onClick: (item) => {
-    if (cart.hasProduct(item.id)) {
-      cart.removeProduct(item.id);
-    } else {
-      cart.addProduct(item);
-    }
-    events.emit('cart:changed');
-    preview.inCart = cart.hasProduct(item.id);
-  },
+const successView = new SuccessView(cloneTemplate(successTemplate), {
+  onClick: () => events.emit('success:close'),
 });
+
+const preview = new CardPreview(cloneTemplate(previewTemplate), {
+  onClick: () => events.emit('preview:toggle'),
+});
+
+events.on('catalog:changed', () => {
+  galleryView.items = catalog.getProducts().map((product) => {
+    const card = new CardCatalog(cloneTemplate(cardTemplate), {
+      onClick: () => events.emit('card:select', product),
+    });
+    return card.render(product);
+  });
+});
+
+communicationLayer.getProducts()
+  .then((data) => {
+    const products = data.items.map((item) => ({
+      ...item,
+      image: `${CDN_URL}${item.image}`,
+    }));
+    catalog.setProducts(products);
+  })
+  .catch((err) => {
+    console.error('Ошибка загрузки каталога:', err);
+    galleryView.error = 'Не удалось загрузить каталог. Попробуйте обновить страницу';
+  });
 
 events.on('card:select', (product: IProduct) => {
-  preview.inCart = cart.hasProduct(product.id);
+  catalog.setSelectedProduct(product);
+});
+
+events.on('card:selected', (product: IProduct) => {
+  preview.render(product);
+  preview.buttonText = cart.hasProduct(product.id) ? 'Удалить из корзины' : 'Купить';
+  preview.buttonDisabled = product.price === null;
   modal.content = preview.render(product);
   modal.open();
 });
 
+events.on('preview:toggle', () => {
+  const product = catalog.getSelectedProduct();
+  if (!product) return;
+  if (cart.hasProduct(product.id)) {
+    cart.removeProduct(product.id);
+  } else {
+    cart.addProduct(product);
+  }
+  modal.close();
+});
+
+// Корзина
 events.on('cart:changed', () => {
-  basketCounter.textContent = String(cart.getCount());
-  basketView.render(cart.getProducts());
+  headerView.counter = cart.getCount();
+  basketView.items = cart.getProducts().map((product, index) => {
+    const card = new CardBasket(cloneTemplate(cardBasketTemplate), {
+      onClick: () => events.emit('basket:remove', product),
+    });
+    card.index = index + 1;
+    return card.render(product);
+  });
   basketView.total = cart.getTotal();
   basketView.valid = cart.getCount() > 0;
 });
 
-basketButton.addEventListener('click', () => {
-  modal.content = basketView.root;
+events.on('basket:open', () => {
+  modal.content = basketView.render({});
   modal.open();
 });
 
-//Рендер витрины
-function renderCatalog(items: IProduct[]): void {
-  gallery.innerHTML = '';
-  items.forEach((product) => {
-    const card = new CardCatalog(cloneTemplate(cardTemplate), {
-      onClick: (item) => events.emit('card:select', item),
-    });
-    gallery.append(card.render(product));
-  });
-}
+events.on('basket:remove', (product: IProduct) => {
+  cart.removeProduct(product.id);
+});
 
-//Загрузка каталога с сервера
-communicationLayer.getProducts()
-  .then((data) => {
-    catalog.setProducts(data.items);
-    renderCatalog(catalog.getProducts());
+events.on('basket:order', () => {
+  if (cart.getCount() === 0) return;
+  buyer.clear();
+  modal.content = orderView.render({});
+  modal.open();
+});
+
+events.on('buyer:changed', () => {
+  const buyerData = buyer.getData();
+  const errors = buyer.validate();
+
+  orderView.address = buyerData.address;
+  orderView.payment = buyerData.payment;
+  orderView.valid = !errors.payment && !errors.address;
+  orderView.errors = errors.payment ?? errors.address ?? '';
+
+  contactsView.email = buyerData.email;
+  contactsView.phone = buyerData.phone;
+  contactsView.valid = !errors.email && !errors.phone;
+});
+
+events.on('order:submit', () => {
+  modal.content = contactsView.render({});
+  modal.open();
+});
+
+events.on('contacts:submit', () => {
+  const buyerData = buyer.getData();
+
+  communicationLayer.postOrder({
+    payment: buyerData.payment,
+    email: buyerData.email,
+    phone: buyerData.phone,
+    address: buyerData.address,
+    total: cart.getTotal(),
+    items: cart.getProducts().map((product) => product.id),
   })
-  .catch((err) => {
-    console.error('Ошибка загрузки каталога:', err);
-    gallery.textContent = 'Не удалось загрузить каталог. Попробуйте обновить страницу';
-  });
+    .then((response) => {
+      successView.total = response.total;
+      modal.content = successView.render({});
+      modal.open();
+      cart.clear();
+      buyer.clear();
+    })
+    .catch((err) => {
+      console.error('Ошибка заказа:', err);
+      contactsView.errors = 'Не удалось оформить заказ, попробуйте ещё раз';
+    });
+});
+
+events.on('success:close', () => {
+  modal.close();
+});
