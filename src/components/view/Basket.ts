@@ -19,6 +19,7 @@ export class Basket extends Component<IBasket> {
     this._price = ensureElement<HTMLElement>('.basket__price', container);
     this._button = ensureElement<HTMLButtonElement>('.basket__button', container);
     this._button.addEventListener('click', () => this.actions.onClick());
+    this.valid = false;
   }
 
   set items(items: HTMLElement[]) {

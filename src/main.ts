@@ -50,14 +50,14 @@ const basketView = new Basket(cloneTemplate(basketTemplate), {
 
 const orderView = new OrderView(cloneTemplate(orderTemplate), {
   onInputChange: (field, value) => {
-    buyer.setData({ [field]: value } as Partial<IBuyer>);
+    events.emit('buyer:input', { [field]: value } as Partial<IBuyer>);
   },
   onSubmit: () => events.emit('order:submit'),
 });
 
 const contactsView = new ContactsView(cloneTemplate(contactsTemplate), {
   onInputChange: (field, value) => {
-    buyer.setData({ [field]: value } as Partial<IBuyer>);
+    events.emit('buyer:input', { [field]: value } as Partial<IBuyer>);
   },
   onSubmit: () => events.emit('contacts:submit'),
 });
@@ -68,6 +68,10 @@ const successView = new SuccessView(cloneTemplate(successTemplate), {
 
 const preview = new CardPreview(cloneTemplate(previewTemplate), {
   onClick: () => events.emit('preview:toggle'),
+});
+
+events.on('buyer:input', (data: Partial<IBuyer>) => {
+  buyer.setData(data);
 });
 
 events.on('catalog:changed', () => {
@@ -97,7 +101,6 @@ events.on('card:select', (product: IProduct) => {
 });
 
 events.on('card:selected', (product: IProduct) => {
-  preview.render(product);
   preview.buttonText = cart.hasProduct(product.id) ? 'Удалить из корзины' : 'Купить';
   preview.buttonDisabled = product.price === null;
   modal.content = preview.render(product);
@@ -139,8 +142,6 @@ events.on('basket:remove', (product: IProduct) => {
 });
 
 events.on('basket:order', () => {
-  if (cart.getCount() === 0) return;
-  buyer.clear();
   modal.content = orderView.render({});
   modal.open();
 });
